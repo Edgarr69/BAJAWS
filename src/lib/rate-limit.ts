@@ -1,6 +1,5 @@
 import 'server-only';
-import { Ratelimit } from '@upstash/ratelimit';
-import { Redis } from '@upstash/redis';
+import { getAdminClient } from '@/lib/supabase/admin';
 
 export interface RateLimitResult {
   allowed:   boolean;
@@ -8,45 +7,29 @@ export interface RateLimitResult {
   resetAt:   number;
 }
 
-// ── Upstash Redis (producción) ────────────────────────────────────────────────
+// Tiempo máximo de espera a Supabase antes de usar el respaldo en memoria.
+// Evita que un formulario se quede colgado si la base tarda en responder.
+const SUPABASE_TIMEOUT_MS = 2_000;
 
-const hasUpstash =
-  !!process.env.UPSTASH_REDIS_REST_URL &&
-  !!process.env.UPSTASH_REDIS_REST_TOKEN;
+// ── Supabase (producción) ─────────────────────────────────────────────────────
+// Contador compartido entre todas las instancias serverless.
+// Tabla y función definidas en supabase/migrations/016_rate_limit.sql.
 
-if (!hasUpstash && process.env.NODE_ENV === 'production') {
-  console.warn('[rate-limit] UPSTASH_REDIS_REST_URL/TOKEN no configurado — el rate-limit in-memory es ineficaz en serverless multi-instancia');
+interface RpcRow { allowed: boolean; remaining: number; reset_at_ms: number }
+
+async function checkSupabase(identifier: string, max: number, windowMs: number): Promise<RateLimitResult> {
+  const { data, error } = await getAdminClient()
+    .rpc('check_rate_limit', { p_key: identifier, p_max: max, p_window_ms: windowMs })
+    .abortSignal(AbortSignal.timeout(SUPABASE_TIMEOUT_MS));
+
+  if (error) throw error;
+  const row = (data as RpcRow[] | null)?.[0];
+  if (!row) throw new Error('check_rate_limit no devolvió resultado');
+
+  return { allowed: row.allowed, remaining: row.remaining, resetAt: Number(row.reset_at_ms) };
 }
 
-const limiters = new Map<string, Ratelimit>();
-
-function msToWindow(ms: number): `${number} ms` | `${number} s` | `${number} m` | `${number} h` | `${number} d` {
-  if (ms < 1_000)        return `${ms} ms`;
-  if (ms < 60_000)       return `${Math.round(ms / 1_000)} s`;
-  if (ms < 3_600_000)    return `${Math.round(ms / 60_000)} m`;
-  if (ms < 86_400_000)   return `${Math.round(ms / 3_600_000)} h`;
-  return `${Math.round(ms / 86_400_000)} d`;
-}
-
-function getUpstashLimiter(max: number, windowMs: number): Ratelimit {
-  const key = `${max}:${windowMs}`;
-  if (!limiters.has(key)) {
-    limiters.set(key, new Ratelimit({
-      redis:    Redis.fromEnv(),
-      limiter:  Ratelimit.slidingWindow(max, msToWindow(windowMs)),
-      analytics: false,
-    }));
-  }
-  return limiters.get(key)!;
-}
-
-async function checkUpstash(identifier: string, max: number, windowMs: number): Promise<RateLimitResult> {
-  const limiter = getUpstashLimiter(max, windowMs);
-  const { success, remaining, reset } = await limiter.limit(identifier);
-  return { allowed: success, remaining, resetAt: Number(reset) };
-}
-
-// ── Fallback in-memory (desarrollo / sin credenciales) ───────────────────────
+// ── Respaldo en memoria (si Supabase no responde) ────────────────────────────
 
 interface Entry { count: number; resetAt: number }
 const store = new Map<string, Entry>();
@@ -78,14 +61,12 @@ export async function checkRateLimit(
   max: number,
   windowMs: number,
 ): Promise<RateLimitResult> {
-  if (hasUpstash) {
-    try {
-      return await checkUpstash(key, max, windowMs);
-    } catch (err) {
-      // Si Redis no responde (base eliminada, caída, red), los formularios
-      // públicos no deben fallar: se usa el contador en memoria como respaldo.
-      console.error('[rate-limit] Upstash no disponible, usando respaldo en memoria:', err);
-    }
+  try {
+    return await checkSupabase(key, max, windowMs);
+  } catch (err) {
+    // Si Supabase no responde (caída, red, migración sin aplicar), los
+    // formularios públicos no deben fallar: se usa el contador en memoria.
+    console.error('[rate-limit] Supabase no disponible, usando respaldo en memoria:', err);
+    return checkMemory(key, max, windowMs);
   }
-  return checkMemory(key, max, windowMs);
 }
