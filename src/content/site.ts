@@ -156,7 +156,7 @@ export const siteContent = {
       direccion: "Fray Junípero Serra No.17501, Garita de Otay, Tijuana B.C. 22430",
       telefono:  "(664) 647 5020",
       correo:    "damian@bajaws.com.mx",
-      correo2:   "yperalta@bajaws.com.mx",
+      correo2:   "aclientes@bajaws.com.mx",
       horario:   "Lunes a Viernes 8:00 AM a 5:00 PM",
     },
     honeypotLabel: "Si eres humano, deja este campo en blanco.",

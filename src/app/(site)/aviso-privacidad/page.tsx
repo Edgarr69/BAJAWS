@@ -51,7 +51,7 @@ export default function AvisoPrivacidadPage() {
             Para cualquier asunto relacionado con este aviso puede contactarnos en:{" "}
             <a href="mailto:damian@bajaws.com.mx" className="text-primary-600 hover:underline">damian@bajaws.com.mx</a>
             {" "}o{" "}
-            <a href="mailto:yperalta@bajaws.com.mx" className="text-primary-600 hover:underline">yperalta@bajaws.com.mx</a>.
+            <a href="mailto:aclientes@bajaws.com.mx" className="text-primary-600 hover:underline">aclientes@bajaws.com.mx</a>.
           </p>
         </section>
 
@@ -119,7 +119,7 @@ export default function AvisoPrivacidadPage() {
           </p>
           <ul className="mt-2 ml-5 list-disc space-y-1 text-sm">
             <li><a href="mailto:damian@bajaws.com.mx" className="text-primary-600 hover:underline">damian@bajaws.com.mx</a></li>
-            <li><a href="mailto:yperalta@bajaws.com.mx" className="text-primary-600 hover:underline">yperalta@bajaws.com.mx</a></li>
+            <li><a href="mailto:aclientes@bajaws.com.mx" className="text-primary-600 hover:underline">aclientes@bajaws.com.mx</a></li>
           </ul>
           <p className="mt-3 text-sm">
             Su solicitud debe incluir: nombre completo, correo electrónico con el que nos contactó,
@@ -144,7 +144,7 @@ export default function AvisoPrivacidadPage() {
           </p>
           <ul className="mt-2 ml-5 list-disc space-y-1 text-sm">
             <li><a href="mailto:damian@bajaws.com.mx" className="text-primary-600 hover:underline">damian@bajaws.com.mx</a></li>
-            <li><a href="mailto:yperalta@bajaws.com.mx" className="text-primary-600 hover:underline">yperalta@bajaws.com.mx</a></li>
+            <li><a href="mailto:aclientes@bajaws.com.mx" className="text-primary-600 hover:underline">aclientes@bajaws.com.mx</a></li>
           </ul>
           <p className="mt-3 text-sm">
             Atenderemos su petición en un plazo máximo de 20 días hábiles y le comunicaremos la
